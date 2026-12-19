@@ -26,6 +26,7 @@ The original passed its coursework demo but had the usual student-project holes.
 | DB username and password hardcoded in `config.php` | Credentials come from an untracked `config.local.php` or environment variables |
 | Any signed-in user could open admin pages and delete accounts by posting the form directly | `require_role()` check at the top of every page |
 | A USER could edit or delete anyone's ticket by changing the ticket number in the request (IDOR) | Ownership check against `createdBy` |
+| The ticket page embedded every ticket's details in hidden HTML for all roles, and filtered "my tickets" with `LIKE '%name%'` (so `tech1` also saw `tech10`'s) | Detail view is admin-only; filters use exact matches |
 | Ticket details, usernames and other stored values echoed raw into HTML (stored XSS) | All output goes through `e()` (`htmlspecialchars`, `ENT_QUOTES`) |
 | No CSRF protection on any state-changing form | Per-session token checked on every POST |
 | Session id kept across login (session fixation) | `session_regenerate_id(true)` after login, strict mode, `HttpOnly` + `SameSite=Lax` cookie |
@@ -59,7 +60,7 @@ Open http://localhost:8000/login.php. `schema.sql` seeds three demo accounts for
 
 ## How I tested it
 
-A scripted run against PHP 8.3 and MariaDB 10.11 logs in as each role and walks the full ticket lifecycle, equipment add/update/delete and account create/update/deactivate/delete. It also checks the security fixes: a USER can't reach admin pages or delete other people's tickets, a POST without a CSRF token gets a 403, stored HTML is escaped, and passwords are hashed in the database. 30 of 30 checks pass with no PHP warnings in the server log.
+A scripted run against PHP 8.3 and MariaDB 10.11 logs in as each role and walks the full ticket lifecycle, equipment add/update/delete and account create/update/deactivate/delete. It also checks the security fixes: a USER can't reach admin pages, see other people's tickets or delete them, a POST without a CSRF token gets a 403, stored HTML is escaped, and passwords are hashed in the database. 31 of 31 checks pass with no PHP warnings in the server log.
 
 ## Files
 
